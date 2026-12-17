@@ -1,0 +1,12 @@
+fn scale(x: f64): f64 {
+    return x * 1.5;
+}
+
+
+fn main() {
+    var c: i32 = 'a';
+    var f: f64 = scale(2.0);
+
+    c;
+    f;
+}
