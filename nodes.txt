@@ -1,4 +1,4 @@
-core -- these are basically fixed.
+● core -- these are fixed for everyone.
 
 program   decl*
 func      name params type? block
@@ -28,7 +28,7 @@ number  int, float, or one byte written 'a' / '\n' / '\0'
 
 every node also has span (source bytes) and aux (spare int, yours).
 
-wst extras -- not core, take or leave.
+○ wst extras -- not core, take or leave.
 
 container  name decl*
 include    string

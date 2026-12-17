@@ -13,7 +13,21 @@ that's most of it.
 - the parser resolves nothing. `name` is just an intern id until
   somebody downstream cares.
 
-## core
+## the split
+
+two piles. ● is fixed for everyone. ○ is fair game.
+
+| ● core (15) | ○ extensions (13) |
+| ----------- | ----------------- |
+| `program` `func` `params` `param` `block` `var` `if` `while` `break` `ret` `call` `args` `op` `name` `number` | `container` `include` `type` `fields` `fielddecl` `cast` `field` `index` `arraylit` `ptr` `array` `type_ident` `string` |
+
+if your compiler has the ● pile we can trade dumps. the ○ pile is
+wst-lang territory and the examples below say so where it counts.
+
+## ● core — fixed
+
+these 15, same kids and same payloads everywhere. lowercase names
+on purpose so dumps read like the source.
 
 | node     | kids              | payload          |
 | -------- | ----------------- | ---------------- |
@@ -36,9 +50,13 @@ that's most of it.
 `op` binary: `|| && == != < <= > >= | ^ & << >> + - * / %`
 `op` unary: `- ! ~ & .*` assigning is an op too: `=`, kids are target, value.
 
-## wst extras
+---
 
-not core. wst-lang grows these. somebody else grows their own instead.
+## ○ extensions — wst extras
+
+below this line is wst territory. none of it is required to call
+your tree wst ast. wst-lang grows all of these and somebody else
+will grow their own instead next to core.
 
 | node       | kids                  | payload        |
 | ---------- | --------------------- | -------------- |
@@ -73,7 +91,9 @@ so a dump can be read back without the source file.
 
 ## examples
 
-### add calls
+### ● core
+
+#### add calls
 
 ![add graph](examples/add.svg)
 
@@ -87,7 +107,7 @@ fn main() { add(19, 23); }
 (program (func add (params (param a i64) (param b i64)) i64 (block (ret (+ a b)))) (func main (params) (block (call add (args 19 23)))))
 ```
 
-### loop, branch, break
+#### loop, branch, break
 
 ![loop graph](examples/loop.svg)
 
@@ -110,7 +130,11 @@ fn count(n: i64): i64 {
 (program (func count (params (param n i64)) i64 (block (var i i64 0) (var sum i64 0) (while (< i n) (block (= i (+ i 1)) (if (== i 3) (block (break)) NIL) (= sum (+ sum i)))) (ret sum))))
 ```
 
-### the extras: struct type, array, cast, literal
+---
+
+### ○ extensions
+
+#### struct type, array, cast, literal
 
 ![vec graph](examples/vec.svg)
 
@@ -129,7 +153,7 @@ fn main() {
 (program (type V (fields (fielddecl x i64) (fielddecl y i64))) (func main (params) (block (var v (field V) (arraylit 1 2)) (var buf (array 4 u8) (arraylit 0)) (= (field v x) (+ (cast i64 (index buf 0)) (field v y))))))
 ```
 
-### a container file
+#### a container file
 
 ![math graph](examples/math.svg)
 
@@ -143,5 +167,7 @@ Math {
 ```text
 (program (container Math (func sq (params (param x i64)) i64 (block (ret (* x x)))) (var TWO i64 2)))
 ```
+
+---
 
 no code here on purpose. wst-lang has the compiler, this is just the shape.
