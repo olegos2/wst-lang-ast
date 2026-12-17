@@ -1,0 +1,1 @@
+(program (func count (params (param n i64)) i64 (block (var i i64 0) (var sum i64 0) (while (< i n) (block (= i (+ i 1)) (if (== i 3) (block (break)) NIL) (= sum (+ sum i)))) (ret sum))))

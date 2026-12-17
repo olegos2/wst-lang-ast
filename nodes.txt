@@ -1,0 +1,53 @@
+core -- these are basically fixed.
+
+program   decl*
+func      name params type? block
+params    param*
+param     name type
+block     (var|stmt)*
+var       name type expr
+if        expr stmt stmt?
+while     expr stmt
+break
+ret       expr?
+call      expr args
+args      expr*
+op        expr            unary
+op        expr expr       binary, payload says which
+name                      payload: intern id
+number                    payload: i64 | f64 | char byte
+
+kids = first/next sibling list. missing kid = just absent.
+? marks the absent-able ones.
+
+payloads
+op      || && == != < <= > >= | ^ & << >> + - * / %
+        unary: - ! ~ & .*
+name    id into the names table
+number  int, float, or one byte written 'a' / '\n' / '\0'
+
+every node also has span (source bytes) and aux (spare int, yours).
+
+wst extras -- not core, take or leave.
+
+container  name decl*
+include    string
+type       name fields
+fields     fielddecl*
+fielddecl  name type
+cast       type expr
+field      expr name       type position: name name, same node
+index      expr expr
+arraylit   expr*
+ptr        type
+array      expr type       size first, then element
+type_ident                 payload: builtin type id
+string                     text in the names table
+
+dump sketch. ours is one line on stdout; file form is:
+
+(names (0 "add") (1 "a") ...)
+(program (func ... NIL ...) ...) $
+
+NIL = kid not there. in memory it's just absent, NIL is a dump thing.
+$ ends the file. numbers print from the payload, not the source.

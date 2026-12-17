@@ -1,0 +1,1 @@
+(program (container Math (func sq (params (param x i64)) i64 (block (ret (* x x)))) (var TWO i64 2)))
