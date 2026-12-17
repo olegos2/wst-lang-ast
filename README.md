@@ -98,9 +98,14 @@ so a dump can be read back without the source file.
 ![add graph](examples/add.svg)
 
 ```zig
-fn add(a: i64, b: i64): i64 { return a + b; }
+fn add(a: i64, b: i64): i64 {
+    return a + b;
+}
 
-fn main() { add(19, 23); }
+
+fn main() {
+    add(19, 23);
+}
 ```
 
 ```text
@@ -118,7 +123,11 @@ fn count(n: i64): i64 {
 
     while (i < n) {
         i = i + 1;
-        if (i == 3) { break; }
+
+        if (i == 3) {
+            break;
+        }
+
         sum = sum + i;
     }
 
@@ -139,11 +148,15 @@ fn count(n: i64): i64 {
 ![vec graph](examples/vec.svg)
 
 ```zig
-type V { x: i64, y: i64 }
+type V {
+    x: i64,
+    y: i64
+}
+
 
 fn main() {
-    var v: V = {1, 2};
-    var buf: [4]u8 = {0};
+    var v: V = { 1, 2 };
+    var buf: [4]u8 = { 0 };
 
     v.x = buf[0]:i64 + v.y;
 }
@@ -159,7 +172,11 @@ fn main() {
 
 ```zig
 Math {
-    fn sq(x: i64): i64 { return x * x; }
+    fn sq(x: i64): i64 {
+        return x * x;
+    }
+
+
     var TWO: i64 = 2;
 }
 ```

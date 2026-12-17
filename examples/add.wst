@@ -1,3 +1,8 @@
-fn add(a: i64, b: i64): i64 { return a + b; }
+fn add(a: i64, b: i64): i64 {
+    return a + b;
+}
 
-fn main() { add(19, 23); }
+
+fn main() {
+    add(19, 23);
+}
