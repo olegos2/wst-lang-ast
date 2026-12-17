@@ -19,11 +19,11 @@ that's most of it.
 higher level, more nodes, and every level keeps the ones below it.
 a level 2 tree never uses a level 3 node. that is the whole rule.
 readers are expected to refuse levels they do not know.
-
 | level | adds |
 | ----- | ---- |
-| L1 | the int core. 16 nodes for plain integer programs |
-| L2 | float and char numbers. no new nodes, `number` payload widens |
+| L0 | straight-line ints. one type `i64`, no branches, no loops. 12 nodes |
+| L1 | the int core. `if`, `while`, `break`, comparisons, logic and bit ops. 15 nodes |
+| L2 | float and char numbers, the other builtin types. no new nodes, `number` and `type_ident` payloads widen |
 | L3 | pointers, arrays, casts, field and index access, strings |
 | L4 | struct types and literals, containers, includes |
 
@@ -34,22 +34,22 @@ may simply not be there.
 
 | node | level | children | payload |
 | ---- | ----- | -------- | ------- |
-| program | 1 | decl* | |
-| func | 1 | name params type? block | |
-| params | 1 | param* | |
-| param | 1 | name type | |
-| block | 1 | (var\|stmt)* | |
-| var | 1 | name type expr | |
+| program | 0 | decl* | |
+| func | 0 | name params type block | |
+| type_ident | 0 | | builtin type id. only `i64` until L2 |
+| ret | 0 | expr | |
+| call | 0 | expr args | |
+| params | 0 | param* | |
+| param | 0 | name type | |
+| block | 0 | (var\|stmt)* | |
+| var | 0 | name type expr | |
+| op | 0 | expr (unary), expr expr (binary) | which op (below) |
+| name | 0 | | intern id |
+| number | 0 | | i64. f64 and char arrive at L2 |
 | if | 1 | expr stmt stmt? | |
 | while | 1 | expr stmt | |
 | break | 1 | | |
-| ret | 1 | expr? | |
-| call | 1 | expr args | |
-| args | 1 | expr* | |
-| op | 1 | expr (unary), expr expr (binary) | which op (below) |
-| name | 1 | | intern id |
-| number | 1 | | i64. f64 and char arrive at L2 |
-| type_ident | 1 | | builtin type id |
+| number | 2 | | i64 \| f64 \| char |
 | ptr | 3 | type | |
 | array | 3 | expr type | size first, then element |
 | cast | 3 | type expr | |
@@ -63,9 +63,25 @@ may simply not be there.
 | container | 4 | name decl* | |
 | include | 4 | string | |
 
-`op` binary: `|| && == != < <= > >= | ^ & << >> + - * / %`
-`op` unary: `- ! ~ & .*` assigning is an op too: `=`, children are target, value.
-builtin types for `type_ident`: `u8 i8 u16 i16 u32 i32 u64 i64 f32 f64`.
+## ops
+
+`op` by level. assigning is an op too: `=`, children are target, value.
+
+| level | binary | unary |
+| ----- | ------ | ----- |
+| L0 | `+ - * / %` and `=` | `-` |
+| L1 | `== != < <= > >= \|\| && \| ^ & << >>` | `! ~` |
+| L3 | | `& .*` |
+
+binary `&` is bit and, unary `&` is address of. arity tells them apart.
+
+builtin types for `type_ident`:
+
+| level | types |
+| ----- | ----- |
+| L0 | `i64` |
+| L2 | `u8 i8 u16 i16 u32 i32 u64 f32 f64` |
+
 plain list of all of it also sits in [nodes.txt](nodes.txt).
 
 ## file dump
