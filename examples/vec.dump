@@ -1,1 +1,1 @@
-(program (type V (fields (fielddecl x i64) (fielddecl y i64))) (func main (params) (block (var v (field V) (arraylit 1 2)) (var buf (array 4 u8) (arraylit 0)) (= (field v x) (+ (cast i64 (index buf 0)) (field v y))))))
+(program (type V (fields (fielddecl x i64) (fielddecl y i64))) (func main (params) NIL (block (var v (field V) (arraylit 1 2)) (var buf (array 4 u8) (arraylit 0)) (= (field v x) (+ (cast i64 (index buf 0)) (field v y))))))

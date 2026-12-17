@@ -1,97 +1,103 @@
 # wst ast
 
 the tree, basically. every wst-ish compiler grows one of these.
-this is the shared part. one node type, kids are a sibling list,
+this is the shared part. one node type, children are a sibling list,
 that's most of it.
 
 - `span` -- byte range in the source. errors, carets and asm
-  comments hang off it. (kihap hasn't got one and misses it.)
+  comments hang off it. file dumps drop it since it only means
+  something next to the source. (kihap hasn't got one and misses it.)
 - `aux` -- spare int, zero unless you put something there.
   slot, depth, flags, up to you. we don't touch it.
-- missing kids are absent in memory. a dump writes `NIL` so the
+- missing children are absent in memory. dumps write `NIL` so the
   fixed slots line up.
 - the parser resolves nothing. `name` is just an intern id until
   somebody downstream cares.
 
-## the split
+## levels
 
-two piles. ● is fixed for everyone. ○ is fair game.
+higher level, more nodes, and every level keeps the ones below it.
+a level 2 tree never uses a level 3 node. that is the whole rule.
+readers are expected to refuse levels they do not know.
 
-| ● core (15) | ○ extensions (13) |
-| ----------- | ----------------- |
-| `program` `func` `params` `param` `block` `var` `if` `while` `break` `ret` `call` `args` `op` `name` `number` | `container` `include` `type` `fields` `fielddecl` `cast` `field` `index` `arraylit` `ptr` `array` `type_ident` `string` |
+| level | adds |
+| ----- | ---- |
+| L1 | the int core. 16 nodes for plain integer programs |
+| L2 | float and char numbers. no new nodes, `number` payload widens |
+| L3 | pointers, arrays, casts, field and index access, strings |
+| L4 | struct types and literals, containers, includes |
 
-if your compiler has the ● pile we can trade dumps. the ○ pile is
-wst-lang territory and the examples below say so where it counts.
+## nodes
 
-## ● core — fixed
+children lists are the same at every level. `?` marks a child that
+may simply not be there.
 
-these 15, same kids and same payloads everywhere. lowercase names
-on purpose so dumps read like the source.
-
-| node     | kids              | payload          |
-| -------- | ----------------- | ---------------- |
-| program  | decl*             |                  |
-| func     | name params type? block |            |
-| params   | param*            |                  |
-| param    | name type         |                  |
-| block    | (var\|stmt)*      |                  |
-| var      | name type expr    |                  |
-| if       | expr stmt stmt?   |                  |
-| while    | expr stmt         |                  |
-| break    |                   |                  |
-| ret      | expr?             |                  |
-| call     | expr args         |                  |
-| args     | expr*             |                  |
-| op       | expr / expr expr  | which op (below) |
-| name     |                   | intern id        |
-| number   |                   | i64, f64, char   |
+| node | level | children | payload |
+| ---- | ----- | -------- | ------- |
+| program | 1 | decl* | |
+| func | 1 | name params type? block | |
+| params | 1 | param* | |
+| param | 1 | name type | |
+| block | 1 | (var\|stmt)* | |
+| var | 1 | name type expr | |
+| if | 1 | expr stmt stmt? | |
+| while | 1 | expr stmt | |
+| break | 1 | | |
+| ret | 1 | expr? | |
+| call | 1 | expr args | |
+| args | 1 | expr* | |
+| op | 1 | expr (unary), expr expr (binary) | which op (below) |
+| name | 1 | | intern id |
+| number | 1 | | i64. f64 and char arrive at L2 |
+| type_ident | 1 | | builtin type id |
+| ptr | 3 | type | |
+| array | 3 | expr type | size first, then element |
+| cast | 3 | type expr | |
+| field | 3 | expr name | name name in type position, same node |
+| index | 3 | expr expr | |
+| string | 3 | | names-table id |
+| type | 4 | name fields | |
+| fields | 4 | fielddecl* | |
+| fielddecl | 4 | name type | |
+| arraylit | 4 | expr* | |
+| container | 4 | name decl* | |
+| include | 4 | string | |
 
 `op` binary: `|| && == != < <= > >= | ^ & << >> + - * / %`
-`op` unary: `- ! ~ & .*` assigning is an op too: `=`, kids are target, value.
-
----
-
-## ○ extensions — wst extras
-
-below this line is wst territory. none of it is required to call
-your tree wst ast. wst-lang grows all of these and somebody else
-will grow their own instead next to core.
-
-| node       | kids                  | payload        |
-| ---------- | --------------------- | -------------- |
-| container  | name decl*            |                |
-| include    | string                |                |
-| type       | name fields           |                |
-| fields     | fielddecl*            |                |
-| fielddecl  | name type             |                |
-| cast       | type expr             |                |
-| field      | expr name             | name, name in type position |
-| index      | expr expr             |                |
-| arraylit   | expr*                 |                |
-| ptr        | type                  |                |
-| array      | expr type             | size, then element |
-| type_ident |                       | builtin type id |
-| string     |                       | names-table id |
-
+`op` unary: `- ! ~ & .*` assigning is an op too: `=`, children are target, value.
+builtin types for `type_ident`: `u8 i8 u16 i16 u32 i32 u64 i64 f32 f64`.
 plain list of all of it also sits in [nodes.txt](nodes.txt).
 
-## dump sketch
+## file dump
 
-ours is one line on stdout. file form, roughly:
+this is the form meant to travel between compilers. ours on stdout
+is close but keeps source spellings and spans locally.
 
 ```text
+# wst-ast 2
 (names (0 "add") (1 "a") ...)
 (program (func add (params ...) i64 (block ...)) ...) $
 ```
 
-`NIL` = kid not there (func with no return type, bare `ret;`, no else).
-`$` ends the file. numbers print from the payload, not the source,
-so a dump can be read back without the source file.
+- first line says the level. `# wst-ast 2` and so on.
+- no spans in the file. payload and shape only.
+- numbers come from the payload. ints print decimal and floats
+  print round-trip. chars print quoted, like `'a'` or `'\n'`.
+  `0xff` in source becomes `255` in a file.
+- `NIL` sits in every empty fixed slot. there are three such slots
+  in the whole tree. func return type, if else body, ret value.
+- `aux` rides along as one trailing int when it is not zero.
+  no trailing int means zero.
+- names come in two ways for now. text way prints them bare, which
+  is what stdout dumps do, and needs no header. id way puts the
+  `(names ...)` header up front and prints `(name 3)` instead.
+  strings print quoted either way. both are fine for now and one
+  of them wins later, no plan which.
+- `$` ends the file.
 
 ## examples
 
-### ● core
+### L1 — ints
 
 #### add calls
 
@@ -109,7 +115,7 @@ fn main() {
 ```
 
 ```text
-(program (func add (params (param a i64) (param b i64)) i64 (block (ret (+ a b)))) (func main (params) (block (call add (args 19 23)))))
+(program (func add (params (param a i64) (param b i64)) i64 (block (ret (+ a b)))) (func main (params) NIL (block (call add (args 19 23)))))
 ```
 
 #### loop, branch, break
@@ -139,9 +145,55 @@ fn count(n: i64): i64 {
 (program (func count (params (param n i64)) i64 (block (var i i64 0) (var sum i64 0) (while (< i n) (block (= i (+ i 1)) (if (== i 3) (block (break)) NIL) (= sum (+ sum i)))) (ret sum))))
 ```
 
+### L2 — float and char numbers
+
+#### a float call and a char
+
+![float graph](examples/float.svg)
+
+```zig
+fn scale(x: f64): f64 {
+    return x * 1.5;
+}
+
+
+fn main() {
+    var c: i32 = 'a';
+    var f: f64 = scale(2.0);
+
+    c;
+    f;
+}
+```
+
+```text
+(program (func scale (params (param x f64)) f64 (block (ret (* x 1.5)))) (func main (params) NIL (block (var c i32 'a') (var f f64 (call scale (args 2.0))) c f)))
+```
+
+### L3 — pointers and access
+
+#### pointer, index, cast, string
+
+![ptr graph](examples/ptr.svg)
+
+```zig
+fn show(s: *u8): i32 {
+    return s[0]:i32;
+}
+
+
+fn main() {
+    show("hi");
+}
+```
+
+```text
+(program (func show (params (param s (ptr u8))) i32 (block (ret (cast i32 (index s 0))))) (func main (params) NIL (block (call show (args "hi")))))
+```
+
 ---
 
-### ○ extensions
+### L4 — structs and modules
 
 #### struct type, array, cast, literal
 
@@ -163,7 +215,7 @@ fn main() {
 ```
 
 ```text
-(program (type V (fields (fielddecl x i64) (fielddecl y i64))) (func main (params) (block (var v (field V) (arraylit 1 2)) (var buf (array 4 u8) (arraylit 0)) (= (field v x) (+ (cast i64 (index buf 0)) (field v y))))))
+(program (type V (fields (fielddecl x i64) (fielddecl y i64))) (func main (params) NIL (block (var v (field V) (arraylit 1 2)) (var buf (array 4 u8) (arraylit 0)) (= (field v x) (+ (cast i64 (index buf 0)) (field v y))))))
 ```
 
 #### a container file

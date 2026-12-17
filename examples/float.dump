@@ -1,0 +1,1 @@
+(program (func scale (params (param x f64)) f64 (block (ret (* x 1.5)))) (func main (params) NIL (block (var c i32 'a') (var f f64 (call scale (args 2.0))) c f)))

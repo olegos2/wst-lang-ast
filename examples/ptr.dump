@@ -1,0 +1,1 @@
+(program (func show (params (param s (ptr u8))) i32 (block (ret (cast i32 (index s 0))))) (func main (params) NIL (block (call show (args "hi")))))

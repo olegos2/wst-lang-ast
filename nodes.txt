@@ -1,53 +1,68 @@
-● core -- these are fixed for everyone.
+levels. higher level adds nodes. a level N dump only uses nodes
+from levels up to N, and readers refuse levels they do not know.
 
-program   decl*
-func      name params type? block
-params    param*
-param     name type
-block     (var|stmt)*
-var       name type expr
-if        expr stmt stmt?
-while     expr stmt
+L1  ints. 16 nodes
+L2  + number payload widens to f64 and char. no new nodes
+L3  + ptr array cast field index string
+L4  + type fields fielddecl arraylit container include
+
+children, by level. ? means the child may not be there.
+
+L1
+program     decl*
+func        name params type? block
+params      param*
+param       name type
+block       (var|stmt)*
+var         name type expr
+if          expr stmt stmt?
+while       expr stmt
 break
-ret       expr?
-call      expr args
-args      expr*
-op        expr            unary
-op        expr expr       binary, payload says which
+ret         expr?
+call        expr args
+args        expr*
+op          expr            unary
+op          expr expr       binary, payload says which
 name                      payload: intern id
-number                    payload: i64 | f64 | char byte
+number                    payload: i64 (f64, char from L2)
+type_ident                payload: builtin type id
 
-kids = first/next sibling list. missing kid = just absent.
-? marks the absent-able ones.
+L3
+ptr         type
+array       expr type       size first, then element
+cast        type expr
+field       expr name       type position: name name, same node
+index       expr expr
+string                      payload: names-table id
+
+L4
+type        name fields
+fields      fielddecl*
+fielddecl   name type
+arraylit    expr*
+container   name decl*
+include     string
+
+children are a first/next sibling list. missing child = absent.
 
 payloads
 op      || && == != < <= > >= | ^ & << >> + - * / %
         unary: - ! ~ & .*
 name    id into the names table
 number  int, float, or one byte written 'a' / '\n' / '\0'
+types   u8 i8 u16 i16 u32 i32 u64 i64 f32 f64
 
 every node also has span (source bytes) and aux (spare int, yours).
+file dumps drop span. aux shows up there as one trailing int when
+it is not zero.
 
-○ wst extras -- not core, take or leave.
+file dump sketch
 
-container  name decl*
-include    string
-type       name fields
-fields     fielddecl*
-fielddecl  name type
-cast       type expr
-field      expr name       type position: name name, same node
-index      expr expr
-arraylit   expr*
-ptr        type
-array      expr type       size first, then element
-type_ident                 payload: builtin type id
-string                     text in the names table
-
-dump sketch. ours is one line on stdout; file form is:
-
+# wst-ast 2
 (names (0 "add") (1 "a") ...)
 (program (func ... NIL ...) ...) $
 
-NIL = kid not there. in memory it's just absent, NIL is a dump thing.
-$ ends the file. numbers print from the payload, not the source.
+numbers print from the payload. NIL in every empty fixed slot
+(func type, if else, ret value). $ ends the file.
+names print bare (text way) or as ids with the header (id way).
+both allowed for now.
