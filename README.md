@@ -1,6 +1,6 @@
 # wst ast
 
-the tree, basically. every wst-ish compiler grows one of these;
+the tree, basically. every wst-ish compiler grows one of these.
 this is the shared part. one node type, kids are a sibling list,
 that's most of it.
 
@@ -38,7 +38,7 @@ that's most of it.
 
 ## wst extras
 
-not core. wst-lang grows these; somebody else grows their own instead.
+not core. wst-lang grows these. somebody else grows their own instead.
 
 | node       | kids                  | payload        |
 | ---------- | --------------------- | -------------- |
