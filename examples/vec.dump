@@ -1,0 +1,1 @@
+(program (type V (fielddecl x i64) (fielddecl y i64)) (func main (block (var v (field V) (initlist 1 2)) (var buf (array 4 u8) (initlist 0)) (= (field v x) (+ (cast i64 (index buf 0)) (field v y))))))

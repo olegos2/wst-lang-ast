@@ -1,0 +1,4 @@
+Math {
+    fn sq(x: i64): i64 { return x * x; }
+    var TWO: i64 = 2;
+}

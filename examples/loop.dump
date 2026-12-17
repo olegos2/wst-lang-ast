@@ -1,0 +1,1 @@
+(program (func count (param n) (block (var i 0) (var sum 0) (while (< i n) (block (= i (+ i 1)) (if (== i 3) (block (break))) (= sum (+ sum i)))) (ret sum))))

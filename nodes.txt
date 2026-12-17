@@ -1,0 +1,92 @@
+levels, in the order you meet them reading the README.
+higher level adds nodes. nothing is ever removed.
+a level N tree only uses nodes up to N. readers refuse
+levels they do not know.
+
+Level 0  straight-line ints. no types at all. 10 nodes
+Level 1  + if while break. comparisons, logic, bit ops. 13 nodes
+Level 2  + type_ident. var/param/func gain a type child.
+    number payload widens to f64 and char. 14 nodes
+Level 3  + ptr array cast field index string. unary & and .*
+Level 4  + type fielddecl initlist container include
+
+children are an ordered list. storage is your own choice.
+missing child = absent.
+? marks a child that may simply not be there.
+
+Level 0
+program     decl*
+func        name param* block
+param       name
+block       (var|stmt)*
+var         name expr
+ret         expr?
+call        expr expr*
+op          expr            unary
+op          expr expr       binary, payload says which
+name                      payload: name text
+number                    payload: integer
+
+Level 1
+if          expr stmt stmt?
+while       expr stmt
+break
+
+Level 2
+type_ident                payload: builtin type id
+
+children gained at L2:
+var         name type expr
+param       name type
+func        name param* type? block
+number                    payload adds f64 and char
+
+void funcs from Level 2 on. func with no type child is void.
+bare ret only in void funcs. ret with a value only in
+typed funcs. a void call produces no value.
+
+Level 3
+ptr         type
+array       expr type       size first, then element
+cast        type expr
+field       expr name       type position: name name, same node
+index       expr expr
+string                      payload: the string text
+
+Level 4
+type        name fielddecl*
+fielddecl   name type
+initlist    expr*
+container   name decl*
+include     string
+
+payloads
+name    the name text or an id for it in a names table
+number  int, float, or one byte written 'a' / '\n' / '\0'
+
+ops by level
+Level 0      binary + - * / % and =, unary -
+Level 1      binary == != < <= > >= || && | ^ & << >>, unary ! ~
+Level 3      unary & .*
+binary & is bit and and unary & is address of. arity tells
+them apart.
+
+types by level
+Level 0-L1   none. plain integers
+Level 2      u8 i8 u16 i16 u32 i32 u64 f32 f64
+
+every node also has span (source bytes).
+file dumps drop span.
+
+file dump sketch
+
+# wst-ast 2
+(names (0 "add") (1 "a") ...)
+(program (func ...) ...) $
+
+numbers print from the payload. an absent child prints nothing
+(void func type, missing else, bare ret). $ ends the file.
+names print bare (text way) or as ids with the header (id way).
+both allowed for now.
+pretty form: same tree, two spaces per level, closing paren
+on its own line, leaf-only nodes stay on one line.
