@@ -1,8 +1,12 @@
-type V { x: i64, y: i64 }
+type V {
+    x: i64,
+    y: i64
+}
+
 
 fn main() {
-    var v: V = {1, 2};
-    var buf: [4]u8 = {0};
+    var v: V = { 1, 2 };
+    var buf: [4]u8 = { 0 };
 
     v.x = buf[0]:i64 + v.y;
 }

@@ -4,7 +4,11 @@ fn count(n: i64): i64 {
 
     while (i < n) {
         i = i + 1;
-        if (i == 3) { break; }
+
+        if (i == 3) {
+            break;
+        }
+
         sum = sum + i;
     }
 
