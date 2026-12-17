@@ -77,7 +77,7 @@ so a dump can be read back without the source file.
 
 ![add graph](examples/add.svg)
 
-```wst
+```zig
 fn add(a: i64, b: i64): i64 { return a + b; }
 
 fn main() { add(19, 23); }
@@ -91,7 +91,7 @@ fn main() { add(19, 23); }
 
 ![loop graph](examples/loop.svg)
 
-```wst
+```zig
 fn count(n: i64): i64 {
     var i: i64 = 0;
     var sum: i64 = 0;
@@ -114,7 +114,7 @@ fn count(n: i64): i64 {
 
 ![vec graph](examples/vec.svg)
 
-```wst
+```zig
 type V { x: i64, y: i64 }
 
 fn main() {
@@ -133,7 +133,7 @@ fn main() {
 
 ![math graph](examples/math.svg)
 
-```wst
+```zig
 Math {
     fn sq(x: i64): i64 { return x * x; }
     var TWO: i64 = 2;
